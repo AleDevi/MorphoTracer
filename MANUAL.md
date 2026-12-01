@@ -1,6 +1,6 @@
 # MorphoTracer: Manual
 
-Version 0.3.1. The short step-by-step version is the [Quick guide](QUICK_GUIDE.md).
+Version 0.4.0. The short step-by-step version is the [Quick guide](QUICK_GUIDE.md).
 
 ## 1. What it is for
 
@@ -130,7 +130,7 @@ A photo that was already saved keeps its own scale when it is opened again, what
   selected or moved by clicking: to change one, select its item and *Remove last*. The photo itself is never changed.
 - The keys A, N, S and 1-9 work when the photo or the panel is in front (not while typing in Fish id or Notes); they
   are not passed on to ImageJ.
-- At start MorphoTracer reopens the last photo folder, at its first photo not done.
+- At start MorphoTracer reopens the last project, at its first photo not done (in any of its photo folders).
 
 Colours in the list: `[x]` done, `[!]` required and missing, `[ ]` optional and missing. Photo list: `[x]` complete,
 `[~]` saved but incomplete, `[ ]` not done.
@@ -154,15 +154,40 @@ complete. **Go back** returns to the photo; **Save anyway** saves it with `compl
 
 Moving to another photo with unsaved changes asks whether to save them.
 
-## 8. Results
+## 8. Projects: one or more photo folders
 
-The results of a setup are in the photo folder, in `results_<setup name>\`. Nothing else is written there, and the
-photos are never changed.
+A **project** is one results folder and the photo folders it measures, with one setup.
+
+- **Photo folder...** starts a project. The photo folder you choose is the project's **base**. The results folder is
+  proposed inside it as `results_<setup name>\`; you can write another place (e.g. a folder for the whole
+  experiment). Paste a path in the field (Windows *Copy as path* works, quotes included), pick one of the last folders
+  used from the list, or use *Browse...*.
+- **Add photo folder...** adds another folder of photos, anywhere (another disk, another year). Its fish go into the
+  same results. Subfolders are always included, so a folder inside a project folder cannot be added twice.
+- If a folder you add (or the base, when the results go elsewhere) was already measured with the same setup on its
+  own (its own `results_<setup>\`), MorphoTracer offers to copy those fish into the project. The old folder is not
+  changed; a fish already in the project is kept as it is.
+- **Open results...** opens a project from its results folder (also one made with MorphoTracer 0.1-0.3: its photo
+  folder is the folder that holds it). If the setup is not on this computer, it is taken from the results' `setup.json`.
+- At start MorphoTracer opens the last project. The photo list shows the photos of every folder; hold the mouse on the
+  folder line to see the folders. A folder that cannot be found (a disconnected disk) is left out with a message.
+- Choosing another setup in the list opens the results of that setup on the same photo folders
+  (`results_<other setup>\` in the base). To go back to a results folder in another place, use *Open results...*.
+
+The `folder` column says where each photo comes from: for the base folder, its subfolder (`.` for the base itself),
+as in earlier versions; for every other folder, the folder's name first (`tank2`, `tank2/day1`). Two folders with
+the same name get `_2`, `_3`. The full path of each folder is in `project.json` in the results folder.
+
+## 9. Results
+
+The results are in the project's results folder (by default `results_<setup name>\` inside the base photo folder).
+The photos are never changed.
 
 ```
 results_<setup>/
   morphology.csv        one row per fish: the file for the analysis
   setup.json            copy of the setup used
+  project.json          the photo folders of the project
   morphometrics/        only when the setup has points or colour classes
     landmarks.csv       one row per point
     landmarks.tps       the points for geomorph
@@ -180,7 +205,7 @@ R. Text starting with `=`, `+`, `-` or `@` gets a leading `'` so Excel does not 
 
 | Column | Content |
 | --- | --- |
-| `photo`, `folder` | file name, and its subfolder (`.` for the chosen folder itself) |
+| `photo`, `folder` | file name, and where it is: subfolder of the base (`.` for the base itself), or the name of another photo folder of the project and its subfolder (section 8) |
 | `fish_id` | from the file name pattern or typed |
 | `setup`, `purpose`, `annotator`, `date` | how, by whom and when (date and time of the last save) |
 | `image_width`, `image_height` | size of the photo in pixels |
@@ -225,7 +250,7 @@ photo, and what another tool can import.
 `masks/<photo>_parts.png` and `_colours.png` (training only) are 8-bit images the size of the photo: 0 = nothing,
 then 1, 2, 3... for the Part (or Colour class) items in the setup's order. Where parts overlap, the later one wins.
 
-## 9. Good practice
+## 10. Good practice
 
 - Do not crop, rotate or resize photos with Fiji's own menus before marking: the coordinates must be those of the
   original file. Use MorphoTracer's *View* buttons to turn a photo instead.
@@ -234,8 +259,8 @@ then 1, 2, 3... for the Part (or Colour class) items in the setup's order. Where
   says how it was measured.
 - For training, a smaller number of fully traced fish is worth more than many partly traced ones.
 
-## 10. Files and security
+## 11. Files and security
 
-MorphoTracer writes only to the results folder inside the chosen photo folder, to `<your user folder>\.morphotracer\`
-(the setups) and to Fiji's preferences (last setup, last scale length). It does not use the network and does not
+MorphoTracer writes only to the results folder of the project, to `<your user folder>\.morphotracer\`
+(the setups) and to Fiji's preferences (last setup, last project, last folders used, last scale length). It does not use the network and does not
 install anything. It needs no administrator rights.

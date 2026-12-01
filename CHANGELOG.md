@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 (2026-12-01)
+
+- **Projects with several photo folders**: *Add photo folder...* adds another folder of photos (another disk,
+  another year) to the same results: one `morphology.csv`, one `morphometrics\`, one `rois\`. The first folder is
+  the base; its photos keep the `folder` column as before (`.` or the subfolder). Photos of the other folders get
+  the folder's name in front (`tank2`, `tank2/day1`). The folders are listed in the new `project.json`.
+- **Results folder of your choice**: *Photo folder...* proposes `results_<setup>` inside the photo folder, as before,
+  and the results can go to another folder instead.
+- **Old results come along**: a folder that already has its own `results_<setup>` (same setup) can be copied into the
+  project when it is added. The old folder is not changed.
+- **Open results...** opens a project, or the results of MorphoTracer 0.1-0.3, from its results folder. At start
+  MorphoTracer reopens the last project.
+- **Folder window**: paste a path (also with the quotes of Windows *Copy as path*), pick one of the last 12 folders
+  used, or *Browse...*. It replaces ImageJ's folder chooser, where a path could not be pasted.
+- Nothing changes in how fish are measured; results of 0.3 open as they are.
+
 ## 0.3.1 (2026-10-30)
 
 - Each item accepts only its own tools: points only with the Point tool, lengths only with Line or Segmented line,

@@ -14,7 +14,8 @@ same marks as annotations for training image-analysis tools such as Guppy Colour
 2. Copy it into `Fiji.app/plugins` or 'imageJ/plugins' (remove an older `MorphoTracer_-*.jar` first) on your PC and restart the software.
 3. Menu: *Plugins > MorphoTracer*.
 
-Setups are kept in `<your user folder>/.morphotracer/setups`, results next to the photos in `results_<setup>/`; both
+Setups are kept in `<your user folder>/.morphotracer/setups`, results by default next to the photos in `results_<setup>/`
+(a project can gather several photo folders into one results folder); both
 stay when the plugin is updated.
 
 ## Licence
@@ -38,4 +39,6 @@ attach `MorphoTracer_-<version>.jar` and its `.sha256` and use the CHANGELOG sec
 | `Scale.java` | scale of a photo and where it comes from (modes) |
 | `Measures.java` | all computations from the ROIs (sizes, areas, counts, points, spot positions) |
 | `Store.java` | the results folder: CSV files, TPS, ROI zips, masks |
+| `Project.java` | a project: its results folder and photo folders (`project.json`) |
+| `FolderDialog.java` | folder window: paste a path, recent folders, Browse |
 | `Csv.java`, `Json.java` | small readers/writers (CSV for R; JSON without extra libraries) |

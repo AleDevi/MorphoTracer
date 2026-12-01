@@ -139,6 +139,62 @@ public class Store {
         }
     }
 
+    /** Copy the fish of another results folder into this one (e.g. a folder measured before it joined the
+     *  project). Its photos get the label in front of their folder column. Fish already here are kept as they
+     *  are. Returns how many fish were added. */
+    public int importFrom(Store other, String label) throws IOException {
+        int n = 0;
+        for (Map<String, String> r : other.rows.values()) {
+            String oldKey = key(r.get("folder"), r.get("photo"));
+            String folder = relabel(label, r.get("folder"));
+            String newKey = key(folder, r.get("photo"));
+            if (rows.containsKey(newKey))
+                continue;
+            Map<String, String> row = new LinkedHashMap<String, String>(r);
+            row.put("folder", folder);
+            rows.put(newKey, row);
+            for (String h : row.keySet())
+                if (!columns().contains(h) && !extraColumns.contains(h))
+                    extraColumns.add(h);
+            copyRows(other.points, points, oldKey, folder);
+            copyRows(other.spots, spots, oldKey, folder);
+            dir.mkdirs();
+            copy(other.roiFile(oldKey), roiFile(newKey));
+            String from = safe(oldKey).replaceFirst("\\.[^.]*$", "");
+            String to = safe(newKey).replaceFirst("\\.[^.]*$", "");
+            for (String part : new String[] {"_parts.png", "_colours.png"})
+                copy(new File(new File(other.dir, "masks"), from + part), new File(new File(dir, "masks"), to + part));
+            n++;
+        }
+        if (n > 0) {
+            writeTables();
+            setup.save(new File(dir, "setup.json"));
+        }
+        return n;
+    }
+
+    static String relabel(String label, String folder) {
+        if (label == null || label.isEmpty())
+            return folder == null || folder.isEmpty() ? "." : folder;
+        return folder == null || folder.isEmpty() || folder.equals(".") ? label : label + "/" + folder;
+    }
+
+    private static void copyRows(List<Map<String, String>> from, List<Map<String, String>> to, String key, String folder) {
+        for (Map<String, String> p : from)
+            if (key(p.get("folder"), p.get("photo")).equals(key)) {
+                Map<String, String> q = new LinkedHashMap<String, String>(p);
+                q.put("folder", folder);
+                to.add(q);
+            }
+    }
+
+    private static void copy(File from, File to) throws IOException {
+        if (!from.exists())
+            return;
+        to.getParentFile().mkdirs();
+        Files.copy(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING);
+    }
+
     /** Landmarks for geomorph (readland.tps): one block per photo, y measured upward, missing points -1 -1
      *  (read them with negNA = TRUE); SCALE = mm per pixel when the photo has a scale. */
     void writeTps(File f) throws IOException {

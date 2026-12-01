@@ -10,7 +10,6 @@ import ij.gui.Overlay;
 import ij.gui.PointRoi;
 import ij.gui.Roi;
 import ij.gui.Toolbar;
-import ij.io.DirectoryChooser;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -55,11 +54,10 @@ import java.util.Map;
 public class Panel extends JFrame {
 
     static Panel instance;
-    static final String[] IMAGES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"};
 
     Setup setup;
     Store store;
-    File photosDir;
+    Project project;
     List<File> photos = new ArrayList<File>();
     int index = -1;
     ImagePlus imp;
@@ -139,7 +137,16 @@ public class Panel extends JFrame {
             public void run() {
                 choosePhotos();
             }
-        }), folderLabel));
+        }), button("Add photo folder...", new Runnable() {
+            public void run() {
+                addFolder();
+            }
+        }), button("Open results...", new Runnable() {
+            public void run() {
+                openResults();
+            }
+        })));
+        top.add(row(folderLabel));
         top.add(row(resultsLabel));
         top.add(row(button("< Prev", new Runnable() {
             public void run() {
@@ -348,65 +355,189 @@ public class Panel extends JFrame {
         loadSetupNames(out.name);
     }
 
+    /** A new project: its base photo folder and where the results go (by default inside the photo folder). */
     void choosePhotos() {
+        if (setup == null) {
+            error("Choose or make a setup first.");
+            return;
+        }
         if (!askSave())
             return;
-        DirectoryChooser dc = new DirectoryChooser("Folder with the photos (subfolders included)");
-        if (dc.getDirectory() == null)
+        List<String> recent = FolderDialog.recent();
+        File[] r = FolderDialog.ask(this, "Photo folder",
+                "Folder with the photos (subfolders included). It is the base of the project:\n"
+                        + "add more photo folders later with <b>Add photo folder...</b>",
+                new String[] {"Photo folder:", "Results folder:"},
+                new String[] {recent.isEmpty() ? "" : recent.get(0), ""}, new boolean[] {true, false},
+                "results_" + setup.name);
+        if (r == null)
             return;
-        photosDir = new File(dc.getDirectory());
-        Prefs.set("morphotracer.photos", photosDir.getPath());
-        photos = listImages(photosDir);
-        openStore();
+        openProject(r[1], r[0]);
     }
 
-    /** Start where the last session stopped: the last photo folder, at its first photo not done. */
-    void reopenLastFolder() {
-        String last = Prefs.get("morphotracer.photos", "");
-        if (last.isEmpty() || !new File(last).isDirectory())
+    /** Open the results of an earlier session (a results_... folder, or any folder holding a project). */
+    void openResults() {
+        if (!askSave())
             return;
-        photosDir = new File(last);
-        photos = listImages(photosDir);
-        openStore();
+        File[] r = FolderDialog.ask(this, "Open results",
+                "Results folder of a project (the folder holding <i>morphology.csv</i>, e.g. results_guppy_male_example)",
+                new String[] {"Results folder:"}, new String[] {project == null ? "" : project.dir.getPath()},
+                new boolean[] {true}, null);
+        if (r == null)
+            return;
+        if (!Project.isResults(r[0])) {
+            error("No MorphoTracer results in\n" + r[0].getPath());
+            return;
+        }
+        openProject(r[0], null);
     }
 
-    static List<File> listImages(File dir) {
-        List<File> out = new ArrayList<File>();
-        collect(dir, out, 0);
-        java.util.Collections.sort(out);
-        return out;
-    }
-
-    private static void collect(File dir, List<File> out, int depth) {
-        File[] fs = dir.listFiles();
-        if (fs == null || depth > 6)
+    /** Add a photo folder to the open project; its fish go into the same results. */
+    void addFolder() {
+        if (project == null || store == null) {
+            error("Choose the first photo folder with Photo folder... first.");
             return;
-        for (File f : fs) {
-            if (f.isDirectory() && !f.getName().startsWith(".") && !f.getName().startsWith("results_")) {
-                collect(f, out, depth + 1);
-            } else {
-                String n = f.getName().toLowerCase(Locale.ROOT);
-                for (String e : IMAGES)
-                    if (n.endsWith(e) && !n.startsWith("."))
-                        out.add(f);
+        }
+        if (!askSave())
+            return;
+        File[] r = FolderDialog.ask(this, "Add photo folder",
+                "Another folder with photos for this project (subfolders included).\nResults: " + project.dir.getPath(),
+                new String[] {"Photo folder:"}, new String[] {""}, new boolean[] {true}, null);
+        if (r == null)
+            return;
+        File f = r[0];
+        if (project.has(f)) {
+            error("This folder is already in the project.");
+            return;
+        }
+        for (Project.Source s : project.sources)
+            if (inside(f, s.path) || inside(s.path, f)) {
+                error("This folder is inside another folder of the project (or holds one):\n" + s.path.getPath()
+                        + "\nSubfolders are already included.");
+                return;
             }
+        Project.Source src = project.add(f);
+        try {
+            project.save();
+            importOld(src);
+        } catch (IOException e) {
+            error("Could not add the folder: " + e.getMessage());
+        }
+        openStore();
+    }
+
+    static boolean inside(File a, File b) {
+        String pa = a.getAbsolutePath() + File.separator, pb = b.getAbsolutePath() + File.separator;
+        return pa.startsWith(pb);
+    }
+
+    /** A photo folder measured before with this setup has its own results_<setup>: offer to copy them in. */
+    void importOld(Project.Source src) throws IOException {
+        File old = Project.defaultDir(src.path, setup.name);
+        if (!new File(old, "morphology.csv").exists() || old.getAbsoluteFile().equals(project.dir.getAbsoluteFile()))
+            return;
+        int a = JOptionPane.showConfirmDialog(this, "This folder already has results of the setup " + setup.name
+                + ":\n" + old.getPath() + "\n\nCopy its fish into the project? (The old folder is not changed.)",
+                "MorphoTracer", JOptionPane.YES_NO_OPTION);
+        if (a != JOptionPane.YES_OPTION)
+            return;
+        int n = store.importFrom(new Store(old, setup), src.label);
+        IJ.showStatus("MorphoTracer: " + n + " fish copied into the project");
+    }
+
+    /** Open (or start) the project kept in a results folder and pick its setup. */
+    void openProject(File dir, File base) {
+        String s = Project.setupOf(dir);
+        if (s == null && setup == null) {
+            error("Choose or make a setup first.");
+            return;
+        }
+        if (s != null && setup != null && !s.equals(setup.name) && !installSetup(dir, s))
+            return;
+        try {
+            Project p = Project.open(dir, Project.isResults(dir) && !new File(dir, Project.FILE).exists() ? null : base,
+                    s != null ? s : setup.name);
+            if (base != null && !p.has(base) && Project.isResults(dir))
+                p.add(base);
+            boolean fresh = !Project.isResults(dir);
+            project = p;
+            if (s != null && setup != null && !s.equals(setup.name)) {
+                loadSetupNames(s);
+            } else {
+                openStore();
+            }
+            if (fresh && store != null && !project.dir.equals(Project.defaultDir(project.base(), setup.name).getAbsoluteFile())) {
+                importOld(project.sources.get(0));
+                openStore();
+            }
+        } catch (IOException e) {
+            error("Could not open the project: " + e.getMessage());
         }
     }
 
-    /** Results of this setup for this photo folder: <folder>/results_<setup>/ (photos are never written). */
+    /** Make the setup of a results folder available (copied from its setup.json if this PC does not have it). */
+    boolean installSetup(File dir, String name) {
+        File mine = new File(MorphoTracer_.setupsDir(), name + ".json");
+        if (mine.exists())
+            return true;
+        File theirs = new File(dir, "setup.json");
+        if (!theirs.exists()) {
+            error("These results were made with the setup " + name + ", which is not on this computer.");
+            return false;
+        }
+        try {
+            Setup.load(theirs).save(mine);
+            return true;
+        } catch (Exception e) {
+            error("Could not read the setup of these results: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /** Start where the last session stopped: the last project (or photo folder of 0.3), at its first photo not done. */
+    void reopenLastFolder() {
+        String last = Prefs.get("morphotracer.project", "");
+        File dir = last.isEmpty() ? null : new File(last);
+        if (dir == null || !Project.isResults(dir)) {
+            String photos = Prefs.get("morphotracer.photos", "");
+            if (photos.isEmpty() || !new File(photos).isDirectory() || setup == null)
+                return;
+            openProject(Project.defaultDir(new File(photos), setup.name), new File(photos));
+            return;
+        }
+        openProject(dir, null);
+    }
+
+    /** Results of this setup for the open project. Another setup on the same photos gets its own results folder
+     *  in the base photo folder (results_<setup>), with the same photo folders. */
     void openStore() {
-        if (setup == null || photosDir == null) {
+        if (setup == null || project == null) {
             refreshAll();
             return;
         }
         try {
-            store = new Store(new File(photosDir, "results_" + setup.name), setup);
+            if (!setup.name.equals(project.setupName)) {
+                File d = Project.defaultDir(project.base(), setup.name);
+                Project p = Project.open(d, project.base(), setup.name);
+                if (!new File(d, Project.FILE).exists())
+                    for (Project.Source src : project.sources)
+                        if (!p.has(src.path))
+                            p.add(src.path);
+                project = p;
+            }
+            store = new Store(project.dir, setup);
         } catch (IOException e) {
             error("Could not read the results: " + e.getMessage());
             return;
         }
-        folderLabel.setText(photosDir.getPath());
+        project.list();
+        photos = project.photos;
+        Prefs.set("morphotracer.project", project.dir.getPath());
+        Prefs.set("morphotracer.photos", project.base().getPath());
         resultsLabel.setText("Results: " + store.dir.getPath());
+        if (!project.missing.isEmpty())
+            error("These photo folders of the project cannot be found now (their photos are left out):\n"
+                    + join(paths(project.missing), "\n"));
         int first = 0;
         for (int k = 0; k < photos.size(); k++)
             if (!"TRUE".equals(rowOf(k) == null ? null : rowOf(k).get("complete"))) {
@@ -414,17 +545,22 @@ public class Panel extends JFrame {
                 break;
             }
         index = -1;
-        if (photos.isEmpty())
-            error("No photos (jpg, png, tif, bmp) in " + photosDir.getPath());
-        else
+        if (photos.isEmpty()) {
+            refreshAll();
+            error("No photos (jpg, png, tif, bmp) in " + project.base().getPath());
+        } else
             go(first);
     }
 
+    static List<String> paths(List<File> fs) {
+        List<String> out = new ArrayList<String>();
+        for (File f : fs)
+            out.add(f.getPath());
+        return out;
+    }
+
     String folderOf(File f) {
-        String rel = photosDir.toURI().relativize(f.getParentFile().toURI()).getPath();
-        if (rel.endsWith("/"))
-            rel = rel.substring(0, rel.length() - 1);
-        return rel.isEmpty() ? "." : rel;
+        return project == null ? "." : project.folderOf(f);
     }
 
     String keyOf(int k) {
@@ -811,6 +947,7 @@ public class Panel extends JFrame {
         row.put("view", view.toString());
         row.put("view_for_next", Csv.bool(viewForNext.isSelected()));
         try {
+            project.save();
             store.save(keyOf(index), row, m, rois, origW, origH);
         } catch (IOException e) {
             error("Could not save: " + e.getMessage());
@@ -882,8 +1019,16 @@ public class Panel extends JFrame {
         }
         if (index >= 0 && index < photos.size())
             photoBox.setSelectedIndex(index);
-        if (photosDir != null)
-            folderLabel.setText(photosDir.getName() + ": " + nDone + " / " + photos.size() + " done");
+        if (project != null)
+            folderLabel.setText(project.sources.size() == 1
+                    ? project.base().getName() + ": " + nDone + " / " + photos.size() + " done"
+                    : project.sources.size() + " photo folders: " + nDone + " / " + photos.size() + " done");
+        if (project != null) {
+            StringBuilder t = new StringBuilder("<html>Photo folders of this project:");
+            for (Project.Source src : project.sources)
+                t.append("<br>").append(src.label.isEmpty() ? "(base)" : src.label).append(": ").append(src.path.getPath());
+            folderLabel.setToolTipText(t.append("</html>").toString());
+        }
         updating = false;
     }
 
