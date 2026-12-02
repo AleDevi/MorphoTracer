@@ -63,6 +63,25 @@ public class Measures {
         }
     }
 
+    static final String[][] TOOL_LABELS = {{"line", "Line"}, {"polyline", "Segmented line"}, {"polygon", "Polygon"},
+            {"freehand", "Freehand"}, {"point", "Point"}, {"multipoint", "Multi-point"}};
+
+    /** "polyline" -> "Segmented line", as on the panel's buttons. */
+    public static String toolLabel(String tool) {
+        for (String[] t : TOOL_LABELS)
+            if (t[0].equals(tool))
+                return t[1];
+        return tool == null ? "" : tool;
+    }
+
+    /** "Segmented line" -> "polyline". */
+    public static String toolKey(String label) {
+        for (String[] t : TOOL_LABELS)
+            if (t[1].equalsIgnoreCase(label) || t[0].equalsIgnoreCase(label))
+                return t[0];
+        return "";
+    }
+
     /** Is this selection the right kind for the item? (an area traced with a segmented line is refused, etc.) */
     public static boolean accepts(Item.Type t, Roi r) {
         if (r == null)

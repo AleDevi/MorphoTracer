@@ -83,7 +83,9 @@ public class Panel extends JFrame {
     final JList<String> itemList = new JList<String>(itemModel);
     final JLabel hint = new JLabel(" ");
     final JTextField notes = new JTextField(24);
-    final JButton doneButton = new JButton("All spots done");
+    final JButton doneButton = new JButton("All spots done [D]");
+    final javax.swing.JCheckBox fillAreas = new javax.swing.JCheckBox("Fill areas with their colour",
+            Prefs.get("morphotracer.fill_areas", true));
     final MouseAdapter pointClick = new MouseAdapter() {
         @Override
         public void mouseReleased(MouseEvent e) {
@@ -187,6 +189,15 @@ public class Panel extends JFrame {
         })));
 
         itemList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        itemList.setCellRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override
+            public java.awt.Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean sel, boolean focus) {
+                super.getListCellRendererComponent(l, v, i, sel, focus);
+                if (setup != null && i >= 0 && i < setup.items.size())
+                    setIcon(new SetupDialog.Swatch(parse(setup.items.get(i).colour)));
+                return this;
+            }
+        });
         itemList.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
         itemList.setVisibleRowCount(16);
         itemList.addListSelectionListener(new javax.swing.event.ListSelectionListener() {
@@ -209,7 +220,7 @@ public class Panel extends JFrame {
             public void run() {
                 add();
             }
-        }), button("Remove last", new Runnable() {
+        }), button("Remove last [R]", new Runnable() {
             public void run() {
                 removeLast();
             }
@@ -218,6 +229,13 @@ public class Panel extends JFrame {
                 skip();
             }
         })));
+        fillAreas.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                Prefs.set("morphotracer.fill_areas", fillAreas.isSelected());
+                drawOverlay();
+            }
+        });
+        actions.add(row(fillAreas));
         doneButton.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent e) {
                 toggleDone();
@@ -228,7 +246,7 @@ public class Panel extends JFrame {
         JPanel bottom = new JPanel();
         bottom.setLayout(new BoxLayout(bottom, BoxLayout.Y_AXIS));
         bottom.add(row(new JLabel("Notes:"), notes));
-        JButton save = button("Save fish", new Runnable() {
+        JButton save = button("Save fish [F]", new Runnable() {
             public void run() {
                 save();
             }
@@ -727,13 +745,18 @@ public class Panel extends JFrame {
         for (Map.Entry<String, JButton> e : tools.entrySet())
             e.getValue().setEnabled(ok.contains(e.getKey()));
         toolLabel.setText("Tools for " + it.name + ":");
-        doneButton.setText(done.contains(it.name) ? "Not all spots done" : "All spots done");
+        doneButton.setText(done.contains(it.name) ? "Not all spots done [D]" : "All spots done [D]");
+        String chosen = it.toolName();
+        for (Map.Entry<String, JButton> e : tools.entrySet())
+            e.getValue().setFont(e.getValue().getFont().deriveFont(e.getKey().equals(chosen) ? Font.BOLD : Font.PLAIN));
+        String toolText = Measures.toolLabel(chosen);
         String what = it.label.isEmpty() ? it.name : it.name + " (" + it.label + ")";
         switch (it.type) {
             case LENGTH:
-                IJ.setTool("polyline");
+                IJ.setTool(chosen);
                 if (it.continues.isEmpty())
-                    hint(what + ": segmented line (click each bend, double-click to end), then press A.");
+                    hint(what + ": " + (chosen.equals("line") ? "straight line" : "segmented line (click each bend, double-click to end)")
+                            + ", then press A.");
                 else
                     hint(what + ": go on from the end of " + it.continues + " (the line is joined there), double-click, A.");
                 break;
@@ -742,16 +765,16 @@ public class Panel extends JFrame {
                 hint(what + ": click on the photo." + (it.required ? "" : " Not there? Press N."));
                 break;
             case PART:
-                IJ.setTool(Toolbar.POLYGON);
-                hint(what + ": draw around it (polygon or freehand), then press A.");
+                IJ.setTool(chosen);
+                hint(what + ": draw around it (" + toolText + "), then press A.");
                 break;
             case COLOUR:
-                IJ.setTool(Toolbar.POLYGON);
-                hint(what + ": draw around one spot, press A; repeat for every spot, then 'All spots done'.");
+                IJ.setTool(chosen);
+                hint(what + ": draw around one spot (" + toolText + "), press A; repeat for every spot, then D (all spots done).");
                 break;
             case COUNT:
-                IJ.setTool("multipoint");
-                hint(what + ": click each one (multi-point tool), then press A.");
+                IJ.setTool(chosen);
+                hint(what + ": click each one (" + toolText + "), then press A.");
                 break;
             default:
                 hint(what + ": computed from " + it.from + " and " + it.to + ", nothing to draw.");
@@ -844,11 +867,16 @@ public class Panel extends JFrame {
         Item it = selected();
         if (it == null || it.type != Item.Type.COLOUR)
             return;
-        if (!done.remove(it.name))
+        boolean nowDone = !done.remove(it.name);
+        if (nowDone)
             done.add(it.name);
         dirty = true;
         refreshItems();
-        selectTool();
+        // all spots of this class are traced: go on to the next item
+        if (nowDone)
+            selectNext();
+        else
+            selectTool();
     }
 
     // ---- scale
@@ -1066,6 +1094,12 @@ public class Panel extends JFrame {
             String item = Measures.itemOf(r);
             Item it = setup.item(item);
             Color col = item.equals(Measures.SCALE) ? Color.CYAN : it == null ? Color.WHITE : parse(it.colour);
+            if (fillAreas.isSelected() && c.isArea() && it != null) {
+                Roi f = (Roi) c.clone();
+                f.setName(" ");
+                f.setFillColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), sel != null && sel.name.equals(item) ? 110 : 70));
+                ov.add(f);
+            }
             c.setStrokeColor(col);
             c.setStrokeWidth(sel != null && sel.name.equals(item) ? 2 : 1);
             ov.add(c);
@@ -1108,8 +1142,9 @@ public class Panel extends JFrame {
         int code = e.getKeyCode();
         char ch = Character.toLowerCase(e.getKeyChar());
         boolean ours = code == KeyEvent.VK_A || code == KeyEvent.VK_N || code == KeyEvent.VK_S
+                || code == KeyEvent.VK_R || code == KeyEvent.VK_D || code == KeyEvent.VK_F
                 || code >= KeyEvent.VK_1 && code <= KeyEvent.VK_9
-                || ch == 'a' || ch == 'n' || ch == 's' || ch >= '1' && ch <= '9';
+                || ch == 'a' || ch == 'n' || ch == 's' || ch == 'r' || ch == 'd' || ch == 'f' || ch >= '1' && ch <= '9';
         if (!ours)
             return false;
         if (e.getID() == KeyEvent.KEY_PRESSED) {
@@ -1119,6 +1154,12 @@ public class Panel extends JFrame {
                 skip();
             else if (code == KeyEvent.VK_S)
                 drawScale(e.isShiftDown());
+            else if (code == KeyEvent.VK_R)
+                removeLast();
+            else if (code == KeyEvent.VK_D)
+                toggleDone();
+            else if (code == KeyEvent.VK_F)
+                save();
             else if (code >= KeyEvent.VK_1 && code <= KeyEvent.VK_9 && code - KeyEvent.VK_1 < itemModel.size())
                 itemList.setSelectedIndex(code - KeyEvent.VK_1);
         }

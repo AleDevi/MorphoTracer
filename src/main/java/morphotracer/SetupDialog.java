@@ -24,7 +24,8 @@ import java.util.List;
 /** Edit a setup: purpose, scale mode, fish id, body axis, and the table of items. Saved as <name>.json. */
 public class SetupDialog extends JDialog {
 
-    static final String[] COLS = {"Name", "Type", "Required", "From (point)", "To (point)", "Continues (length)", "Colour", "Description"};
+    static final String[] COLS = {"Name", "Type", "Tool", "Required", "From (point)", "To (point)", "Continues (length)", "Colour", "Description"};
+    static final int NAME = 0, TYPE = 1, TOOL = 2, REQUIRED = 3, FROM = 4, TO = 5, CONTINUES = 6, COLOUR = 7, LABEL = 8;
 
     final JTextField name = new JTextField(20);
     final JComboBox<Setup.Purpose> purpose = new JComboBox<Setup.Purpose>(Setup.Purpose.values());
@@ -41,10 +42,23 @@ public class SetupDialog extends JDialog {
     final DefaultTableModel model = new DefaultTableModel(COLS, 0) {
         @Override
         public Class<?> getColumnClass(int c) {
-            return c == 2 ? Boolean.class : Object.class;
+            return c == REQUIRED ? Boolean.class : Object.class;
         }
     };
-    final JTable table = new JTable(model);
+    /** The Tool column offers only the tools of the row's type; the Colour column shows the colour and opens a
+     *  colour chooser. */
+    final JTable table = new JTable(model) {
+        @Override
+        public javax.swing.table.TableCellEditor getCellEditor(int row, int column) {
+            if (column == TOOL) {
+                JComboBox<String> box = new JComboBox<String>();
+                for (String t : Measures.tools(typeAt(row)))
+                    box.addItem(Measures.toolLabel(t));
+                return new DefaultCellEditor(box);
+            }
+            return super.getCellEditor(row, column);
+        }
+    };
     Setup result;
 
     SetupDialog(JFrame owner, Setup s, boolean fresh) {
@@ -61,9 +75,25 @@ public class SetupDialog extends JDialog {
         percentOf.setText(Panel.join(s.percentOf, ", "));
         for (Item it : s.items)
             addRow(it);
-        table.getColumnModel().getColumn(1).setCellEditor(new DefaultCellEditor(new JComboBox<Item.Type>(Item.Type.values())));
+        table.getColumnModel().getColumn(TYPE).setCellEditor(new DefaultCellEditor(new JComboBox<Item.Type>(Item.Type.values())));
+        table.getColumnModel().getColumn(COLOUR).setCellRenderer(new ColourCell());
+        table.getColumnModel().getColumn(COLOUR).setCellEditor(new ColourEditor());
         table.setRowHeight(22);
-        table.getColumnModel().getColumn(7).setPreferredWidth(260);
+        table.getColumnModel().getColumn(TOOL).setPreferredWidth(110);
+        table.getColumnModel().getColumn(LABEL).setPreferredWidth(240);
+        // a new type keeps the tool only if it fits; otherwise its default tool
+        model.addTableModelListener(new javax.swing.event.TableModelListener() {
+            public void tableChanged(javax.swing.event.TableModelEvent e) {
+                if (e.getColumn() != TYPE || e.getFirstRow() < 0)
+                    return;
+                for (int r = e.getFirstRow(); r <= Math.min(e.getLastRow(), model.getRowCount() - 1); r++) {
+                    Item.Type t = typeAt(r);
+                    String tool = Measures.toolKey(str(r, TOOL));
+                    if (!Measures.tools(t).contains(tool))
+                        model.setValueAt(Measures.toolLabel(Item.defaultTool(t)), r, TOOL);
+                }
+            }
+        });
 
         JPanel form = new JPanel(new GridBagLayout());
         int y = 0;
@@ -101,7 +131,7 @@ public class SetupDialog extends JDialog {
         items.add(sp, BorderLayout.CENTER);
         items.add(Panel.row(Panel.button("Add item", new Runnable() {
             public void run() {
-                addRow(new Item("new_item", Item.Type.PART, false, ""));
+                addRow(new Item("new_item", Item.Type.PART, false, unusedColour()));
             }
         }), Panel.button("Remove", new Runnable() {
             public void run() {
@@ -179,7 +209,87 @@ public class SetupDialog extends JDialog {
     }
 
     void addRow(Item it) {
-        model.addRow(new Object[] {it.name, it.type, it.required, it.from, it.to, it.continues, it.colour, it.label});
+        model.addRow(new Object[] {it.name, it.type, Measures.toolLabel(it.toolName()), it.required, it.from, it.to,
+                it.continues, it.colour, it.label});
+    }
+
+    Item.Type typeAt(int r) {
+        Object t = model.getValueAt(r, TYPE);
+        return t instanceof Item.Type ? (Item.Type) t : Item.Type.valueOf(t.toString());
+    }
+
+    /** The first colour of the palette no item uses yet. */
+    String unusedColour() {
+        java.util.Set<String> used = new java.util.HashSet<String>();
+        for (int r = 0; r < model.getRowCount(); r++)
+            used.add(str(r, COLOUR).toLowerCase());
+        for (String c : Item.PALETTE)
+            if (!used.contains(c))
+                return c;
+        return Item.PALETTE[model.getRowCount() % Item.PALETTE.length];
+    }
+
+    /** Shows the colour itself next to its code. */
+    static class ColourCell extends javax.swing.table.DefaultTableCellRenderer {
+        @Override
+        public java.awt.Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean focus, int r, int c) {
+            super.getTableCellRendererComponent(t, v, sel, focus, r, c);
+            setIcon(new Swatch(Panel.parse(v == null ? "" : v.toString())));
+            return this;
+        }
+    }
+
+    /** A small filled square of one colour (setup table and the panel's item list). */
+    static class Swatch implements javax.swing.Icon {
+        final java.awt.Color colour;
+
+        Swatch(java.awt.Color colour) {
+            this.colour = colour;
+        }
+
+        public void paintIcon(java.awt.Component c, java.awt.Graphics g, int x, int y) {
+            g.setColor(colour);
+            g.fillRect(x, y, 12, 12);
+            g.setColor(java.awt.Color.DARK_GRAY);
+            g.drawRect(x, y, 12, 12);
+        }
+
+        public int getIconWidth() {
+            return 14;
+        }
+
+        public int getIconHeight() {
+            return 13;
+        }
+    }
+
+    /** Double-click a colour: a colour chooser opens. */
+    class ColourEditor extends javax.swing.AbstractCellEditor implements javax.swing.table.TableCellEditor {
+        String value;
+
+        public Object getCellEditorValue() {
+            return value;
+        }
+
+        @Override
+        public boolean isCellEditable(java.util.EventObject e) {
+            return !(e instanceof java.awt.event.MouseEvent) || ((java.awt.event.MouseEvent) e).getClickCount() >= 2;
+        }
+
+        public java.awt.Component getTableCellEditorComponent(JTable t, Object v, boolean sel, final int r, int c) {
+            value = v == null ? "" : v.toString();
+            final JButton b = new JButton(value, new Swatch(Panel.parse(value)));
+            javax.swing.SwingUtilities.invokeLater(new Runnable() {
+                public void run() {
+                    java.awt.Color chosen = javax.swing.JColorChooser.showDialog(SetupDialog.this,
+                            "Colour of " + str(r, NAME), Panel.parse(value));
+                    if (chosen != null)
+                        value = String.format("#%02x%02x%02x", chosen.getRed(), chosen.getGreen(), chosen.getBlue());
+                    stopCellEditing();
+                }
+            });
+            return b;
+        }
     }
 
     void stopEditing() {
@@ -234,13 +344,15 @@ public class SetupDialog extends JDialog {
         s.bodyPart = bodyPart.getText().trim();
         s.percentOf = Setup.names(percentOf.getText());
         for (int r = 0; r < model.getRowCount(); r++) {
-            Object t = model.getValueAt(r, 1);
-            Item.Type type = t instanceof Item.Type ? (Item.Type) t : Item.Type.valueOf(t.toString());
-            Item it = new Item(str(r, 0), type, Boolean.TRUE.equals(model.getValueAt(r, 2)), str(r, 6));
-            it.from = str(r, 3);
-            it.to = str(r, 4);
-            it.continues = str(r, 5);
-            it.label = str(r, 7);
+            Item.Type type = typeAt(r);
+            Item it = new Item(str(r, NAME), type, Boolean.TRUE.equals(model.getValueAt(r, REQUIRED)), str(r, COLOUR));
+            it.tool = Measures.toolKey(str(r, TOOL));
+            if (it.tool.equals(Item.defaultTool(type)))
+                it.tool = "";
+            it.from = str(r, FROM);
+            it.to = str(r, TO);
+            it.continues = str(r, CONTINUES);
+            it.label = str(r, LABEL);
             s.items.add(it);
         }
         return s;

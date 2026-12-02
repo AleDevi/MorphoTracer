@@ -40,6 +40,31 @@ public class Item {
     public String continues = "";
     /** Longer description shown in the panel (e.g. from a profile). */
     public String label = "";
+    /** ImageJ tool chosen when the item is selected (one of Measures.tools(type)); empty = the type's default.
+     *  The other tools of the type are still accepted. */
+    public String tool = "";
+
+    /** The tool to select for this item. */
+    public String toolName() {
+        java.util.List<String> ok = Measures.tools(type);
+        if (ok.contains(tool))
+            return tool;
+        return defaultTool(type);
+    }
+
+    static String defaultTool(Type t) {
+        switch (t) {
+            case LENGTH: return "polyline";
+            case POINT: return "point";
+            case PART: case COLOUR: return "polygon";
+            case COUNT: return "multipoint";
+            default: return "";
+        }
+    }
+
+    /** Distinct colours given to new items, so each item stands out on the photo and in the list. */
+    static final String[] PALETTE = {"#ff8c1a", "#3d9bff", "#ffd700", "#00c853", "#e040fb", "#ff1744", "#00e5ff",
+            "#c6ff00", "#ff80ab", "#8d6e63", "#7c4dff", "#ffffff"};
 
     public Item(String name, Type type, boolean required, String colour) {
         this.name = name;
@@ -82,6 +107,8 @@ public class Item {
             m.put("continues", continues);
         if (!label.isEmpty())
             m.put("label", label);
+        if (!tool.isEmpty())
+            m.put("tool", tool);
         return m;
     }
 
@@ -92,6 +119,7 @@ public class Item {
         it.to = Json.str(m, "to", "");
         it.continues = Json.str(m, "continues", "");
         it.label = Json.str(m, "label", "");
+        it.tool = Json.str(m, "tool", "");
         return it;
     }
 }

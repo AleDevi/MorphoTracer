@@ -1,6 +1,6 @@
 {
   "morphotracer_setup": 1,
-  "example_version": 3,
+  "example_version": 4,
   "name": "guppy_male_example",
   "purpose": "BOTH",
   "annotator": "",
@@ -96,21 +96,21 @@
       "name": "caudal",
       "type": "PART",
       "required": true,
-      "colour": "#ffff00",
+      "colour": "#e040fb",
       "label": "Caudal fin"
     },
     {
       "name": "dorsal",
       "type": "PART",
       "required": false,
-      "colour": "#ffff00",
+      "colour": "#ff80ab",
       "label": "Dorsal fin"
     },
     {
       "name": "gonopodium",
       "type": "PART",
       "required": false,
-      "colour": "#ffff00",
+      "colour": "#8d6e63",
       "label": "Gonopodium"
     },
     {

@@ -123,6 +123,8 @@ public class Setup {
             } else if (!it.continues.isEmpty()) {
                 p.add("Only a Length can continue another length ('" + it.name + "').");
             }
+            if (!it.tool.isEmpty() && !Measures.tools(it.type).contains(it.tool))
+                p.add("Item '" + it.name + "': the tool must be one of " + Measures.tools(it.type) + ".");
         }
         if (!axisFrom.isEmpty() || !axisTo.isEmpty())
             if (!isPoint(axisFrom) || !isPoint(axisTo))

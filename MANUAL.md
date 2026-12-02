@@ -1,6 +1,6 @@
 # MorphoTracer: Manual
 
-Version 0.4.0. The short step-by-step version is the [Quick guide](QUICK_GUIDE.md).
+Version 0.5.0. The short step-by-step version is the [Quick guide](QUICK_GUIDE.md).
 
 ## 1. What it is for
 
@@ -51,6 +51,20 @@ profile (`guppycolor/profiles/*.json`) with the same names the app uses. It is o
 | Count | several clicks with the multi-point tool | `<name>_n` | |
 
 *Required* items are checked at *Save fish*. Optional ones may be left out.
+
+Each item also has:
+
+- **Tool**: the ImageJ tool selected by itself when you reach the item, chosen among the tools of its type (Length:
+  *Line* or *Segmented line*; Part and Colour class: *Polygon* or *Freehand*; Count: *Multi-point* or *Point*). The
+  other tool of the type is still accepted, so you can switch for one difficult outline.
+- **Colour**: used for its marks on the photo and its square in the list. Double-click it to choose another; new items
+  get a colour no other item uses.
+
+**Part or Colour class?** Both are outlines. A *Part* is a piece of the animal (body, caudal fin): its area, and its
+outline in the parts mask. A *Colour class* is a kind of spot: besides the area it counts the spots, gives the % of
+the animal, saves every spot with its position in `spots.csv`, and must be confirmed with *All spots done* (so "no
+spot" is told apart from "not done yet"); its outlines go in the colours mask. For training Guppy Colour, the outline
+of the animal is the union of the Parts, so trace every part that belongs to the fish.
 
 ### Lengths that set points and continue each other
 
@@ -125,10 +139,15 @@ A photo that was already saved keeps its own scale when it is opened again, what
   item's colour. Points are added as soon as they are clicked. After a point, a length, a part or a count the panel
   moves to the next item; after a spot it stays on the colour class for the next spot.
 - A new Length, Point or Count replaces the old one of the same item; a new Part piece or spot is added to the others.
-- **Remove last** removes the last mark of the selected item. **N** skips an optional point.
+- **Remove last** (**R**) removes the last mark of the selected item. **N** skips an optional point.
+- **All spots done** (**D**) confirms that every spot of the colour class is traced (also when the animal has none)
+  and goes on to the next item. Pressed again on a confirmed class, it takes the confirmation back.
+- **Save fish** (**F**) saves and opens the next photo.
 - Marks are drawn over the photo (overlay), with their names; those of the selected item are thicker. They cannot be
   selected or moved by clicking: to change one, select its item and *Remove last*. The photo itself is never changed.
-- The keys A, N, S and 1-9 work when the photo or the panel is in front (not while typing in Fish id or Notes); they
+- With *Fill areas with their colour* ticked, parts and spots are also filled with their item's colour (see-through,
+  stronger for the selected item); untick it to see the photo under them.
+- The keys A, N, S, R, D, F and 1-9 work when the photo or the panel is in front (not while typing in Fish id or Notes); they
   are not passed on to ImageJ.
 - At start MorphoTracer reopens the last project, at its first photo not done (in any of its photo folders).
 

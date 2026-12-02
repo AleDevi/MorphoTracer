@@ -1,6 +1,6 @@
 {
   "morphotracer_setup": 1,
-  "example_version": 3,
+  "example_version": 4,
   "name": "measures_only_example",
   "purpose": "MEASURES",
   "annotator": "",
@@ -37,7 +37,7 @@
       "name": "caudal",
       "type": "PART",
       "required": false,
-      "colour": "#ffff00",
+      "colour": "#e040fb",
       "label": "Caudal fin"
     },
     {

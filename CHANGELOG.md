@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 (2026-12-02)
+
+- **A tool for each item**: the setup has a new *Tool* column. Choose the tool an item starts with among those of its
+  type (e.g. *Freehand* for the caudal fin, *Line* for a straight length); it is selected by itself when you reach the
+  item. The other tool of the type is still accepted.
+- **Colours**: parts and spots are filled with their item's colour (see-through; *Fill areas with their colour* turns
+  it off), every item has its colour square in the list, and new items get a colour no other item uses. In the setup,
+  double-click a colour to choose it. The example setups give body, caudal, dorsal and gonopodium different colours
+  (if you had changed an example, your version is kept as `<name>_before_0_5_0`).
+- **All spots done** goes on to the next item.
+- **New keys**: **R** Remove last, **D** All spots done, **F** Save fish (written on the buttons).
+- Nothing changes in the results files.
+
 ## 0.4.0 (2026-12-01)
 
 - **Projects with several photo folders**: *Add photo folder...* adds another folder of photos (another disk,

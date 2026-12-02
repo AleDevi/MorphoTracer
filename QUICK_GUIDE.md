@@ -1,11 +1,11 @@
 # MorphoTracer: Quick guide
 
-Version 0.4.0. What to do, step by step. How it works is in the [Manual](MANUAL.md).
+Version 0.5.0. What to do, step by step. How it works is in the [Manual](MANUAL.md).
 
 ## Install (once)
 
 1. Close ImageJ or Fiji.
-2. Copy `MorphoTracer_-0.4.0.jar` into the `plugins` folder of Fiji (`Fiji.app\plugins`) or ImageJ ('ImageJ\plugins').
+2. Copy `MorphoTracer_-0.5.0.jar` into the `plugins` folder of Fiji (`Fiji.app\plugins`) or ImageJ ('ImageJ\plugins').
 3. Open ImageJ/Fiji: the menu **Plugins > MorphoTracer** opens the panel.
 
 To update: delete the old `MorphoTracer_-*.jar` from `plugins`, copy the new one, restart Fiji. Setups and results are kept.
@@ -17,6 +17,7 @@ To update: delete the old `MorphoTracer_-*.jar` from `plugins`, copy the new one
   - `measures_only_example`: purpose *Measures*, SL, TL, body, caudal fin, colour areas.
 - **Edit...** changes it; **New...** starts an empty one. Saving with a new name keeps the old one (a copy).
 - In the setup, choose first the **Purpose**: *Measures*, *Training annotations* or *Both*. Then the scale mode, and the items in the order you will mark them.
+  For each item you can choose the **Tool** it starts with (e.g. *Freehand* for the caudal fin) and its **Colour** (double-click).
 
 ## Measure a folder of photos
 
@@ -39,11 +40,12 @@ To update: delete the old `MorphoTracer_-*.jar` from `plugins`, copy the new one
      *tail_tip* is set by its end.
    - Other **Length**: draw a line (straight or segmented), press **A**.
    - **Part** (body, caudal fin...): draw around it with the polygon or freehand tool, press **A**.
-   - **Colour class**: draw around one spot, **A**; repeat for every spot of that colour; then **All spots done** (also when the fish has none).
+   - **Colour class**: draw around one spot, **A**; repeat for every spot of that colour; then **D** (*All spots done*, also when the fish has none): it goes on to the next item.
    - **Count**: click each object with the multi-point tool, press **A**.
-   - Wrong? **Remove last** removes the last mark of the selected item. Keys **1-9** select an item.
+   - Wrong? **R** (*Remove last*) removes the last mark of the selected item. Keys **1-9** select an item.
+   - *Fill areas with their colour* shows parts and spots filled; untick it to see the photo under them.
 5. **Fish id**: read from the file name if the setup has a pattern, otherwise type it.
-6. **Save fish**: it checks what is missing, saves, and opens the next photo. *Save anyway* saves an incomplete fish (marked `complete = FALSE`).
+6. **Save fish** (**F**): it checks what is missing, saves, and opens the next photo. *Save anyway* saves an incomplete fish (marked `complete = FALSE`).
 
 To go on another day: open *Plugins > MorphoTracer*; it reopens the last project at the first photo not done
 (or **Open results...** and choose its results folder). Everything saved is kept.
