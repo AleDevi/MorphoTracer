@@ -57,14 +57,30 @@ public class Measures {
         switch (t) {
             case POINT: return java.util.Arrays.asList("point");
             case COUNT: return java.util.Arrays.asList("multipoint", "point");
+            case ANGLE: return java.util.Arrays.asList("angle");
             case LENGTH: return java.util.Arrays.asList("line", "polyline");
             case PART: case COLOUR: return java.util.Arrays.asList("polygon", "freehand");
             default: return new ArrayList<String>();
         }
     }
 
+    /** Angle at the vertex (the middle click), 0-180 degrees, on the original photo (turning or mirroring the view
+     *  does not change it). */
+    public static Double angle(Roi r) {
+        ij.process.FloatPolygon fp = r.getFloatPolygon();
+        if (fp.npoints != 3)
+            return null;
+        double ax = fp.xpoints[0] - fp.xpoints[1], ay = fp.ypoints[0] - fp.ypoints[1];
+        double bx = fp.xpoints[2] - fp.xpoints[1], by = fp.ypoints[2] - fp.ypoints[1];
+        double la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+        if (la == 0 || lb == 0)
+            return null;
+        double c = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)));
+        return Math.toDegrees(Math.acos(c));
+    }
+
     static final String[][] TOOL_LABELS = {{"line", "Line"}, {"polyline", "Segmented line"}, {"polygon", "Polygon"},
-            {"freehand", "Freehand"}, {"point", "Point"}, {"multipoint", "Multi-point"}};
+            {"freehand", "Freehand"}, {"point", "Point"}, {"multipoint", "Multi-point"}, {"angle", "Angle"}};
 
     /** "polyline" -> "Segmented line", as on the panel's buttons. */
     public static String toolLabel(String tool) {
@@ -90,6 +106,7 @@ public class Measures {
         switch (t) {
             case POINT: return r instanceof PointRoi && r.getFloatPolygon().npoints >= 1;
             case COUNT: return r instanceof PointRoi;
+            case ANGLE: return k == Roi.ANGLE && r.getFloatPolygon().npoints == 3;
             case LENGTH: return k == Roi.LINE || k == Roi.POLYLINE;
             case PART: case COLOUR: return k == Roi.POLYGON || k == Roi.FREEROI;
             default: return false;
@@ -101,6 +118,7 @@ public class Measures {
         switch (t) {
             case POINT: return "a point: use the Point tool";
             case COUNT: return "a count: use the Multi-point tool";
+            case ANGLE: return "an angle: use the Angle tool (three clicks, the middle one is the vertex)";
             case LENGTH: return "a length: use Line or Segmented line";
             case PART: case COLOUR: return "an area: use Polygon or Freehand";
             default: return "computed: nothing to draw";
@@ -123,6 +141,7 @@ public class Measures {
                         c.add(it.name + "_complete");
                     break;
                 case COUNT: c.add(it.name + "_n"); break;
+                case ANGLE: c.add(it.name + "_deg"); break;
                 default: break;
             }
         }
@@ -198,6 +217,12 @@ public class Measures {
                         m.columns.put(it.name + "_complete", Csv.bool(complete));
                     m.shown.put(it.name, r.size() + (r.size() == 1 ? " spot" : " spots")
                             + (r.isEmpty() ? "" : ", " + area(a, ppm)) + (complete ? ", all done" : ""));
+                    break;
+                }
+                case ANGLE: {
+                    Double deg = r.isEmpty() ? null : angle(r.get(r.size() - 1));
+                    m.columns.put(it.name + "_deg", Csv.num(deg));
+                    m.shown.put(it.name, deg == null ? "" : String.format(java.util.Locale.ROOT, "%.1f deg", deg));
                     break;
                 }
                 case COUNT: {

@@ -42,4 +42,25 @@ public class V5Test {
         assertEquals("polyline", Measures.toolKey("Segmented line"));
         assertEquals("freehand", Measures.toolKey("Freehand"));
     }
+
+    @Test
+    public void angleItem() {
+        ij.gui.Roi r = new ij.gui.PolygonRoi(new float[] {100, 0, 0}, new float[] {0, 0, 50}, 3, ij.gui.Roi.ANGLE);
+        assertEquals(90.0, Measures.angle(r), 1e-9);
+        assertTrue(Measures.accepts(Item.Type.ANGLE, r));
+        assertFalse(Measures.accepts(Item.Type.ANGLE, new ij.gui.PolygonRoi(new float[] {100, 0, 0}, new float[] {0, 0, 50}, 3, ij.gui.Roi.POLYLINE)));
+        View v = new View(1, true);                                   // turned and mirrored: same angle, still an angle
+        ij.gui.Roi back = v.toOriginal(v.toDisplay(r, 700, 400), 700, 400);
+        assertEquals(ij.gui.Roi.ANGLE, back.getType());
+        assertEquals(90.0, Measures.angle(v.toDisplay(r, 700, 400)), 1e-6);
+        Setup s = new Setup();
+        s.name = "a";
+        Item a = new Item("head_angle", Item.Type.ANGLE, true, "");
+        s.items.add(a);
+        assertEquals("angle", a.toolName());
+        assertTrue(Measures.columnNames(s).contains("head_angle_deg"));
+        r.setProperty(Measures.ITEM, "head_angle");
+        Measures m = Measures.compute(s, java.util.Arrays.asList(r), null, 700, 400, new java.util.ArrayList<String>());
+        assertEquals("90", m.columns.get("head_angle_deg"));
+    }
 }

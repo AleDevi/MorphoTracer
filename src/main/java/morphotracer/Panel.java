@@ -215,7 +215,7 @@ public class Panel extends JFrame {
         actions.add(row(hint));
         actions.add(row(toolLabel, tool("Line", "line"), tool("Segmented line", "polyline"),
                 tool("Polygon", "polygon"), tool("Freehand", "freehand"), tool("Point", "point"),
-                tool("Multi-point", "multipoint")));
+                tool("Multi-point", "multipoint"), tool("Angle", "angle")));
         actions.add(row(button("Add selection [A]", new Runnable() {
             public void run() {
                 add();
@@ -771,6 +771,10 @@ public class Panel extends JFrame {
             case COLOUR:
                 IJ.setTool(chosen);
                 hint(what + ": draw around one spot (" + toolText + "), press A; repeat for every spot, then D (all spots done).");
+                break;
+            case ANGLE:
+                IJ.setTool(chosen);
+                hint(what + ": click the first arm, the vertex, then the second arm (Angle tool), then press A.");
                 break;
             case COUNT:
                 IJ.setTool(chosen);

@@ -147,6 +147,8 @@ public class View {
             }
             if (r instanceof PointRoi)
                 out = new PointRoi(xs, ys, p.npoints);
+            else if (r.getType() == Roi.ANGLE)
+                out = new PolygonRoi(xs, ys, p.npoints, Roi.ANGLE);
             else if (r.isLine())
                 out = new PolygonRoi(xs, ys, p.npoints, Roi.POLYLINE);
             else

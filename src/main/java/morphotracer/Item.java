@@ -12,7 +12,8 @@ public class Item {
         POINT("Point", "one click (landmark)"),
         PART("Part", "a polygon around a body part"),
         COLOUR("Colour class", "one polygon per spot"),
-        COUNT("Count", "several clicks, one per object counted");
+        COUNT("Count", "several clicks, one per object counted"),
+        ANGLE("Angle", "three clicks with the Angle tool: first arm, vertex, second arm");
 
         public final String label;
         public final String hint;
@@ -58,6 +59,7 @@ public class Item {
             case POINT: return "point";
             case PART: case COLOUR: return "polygon";
             case COUNT: return "multipoint";
+            case ANGLE: return "angle";
             default: return "";
         }
     }
