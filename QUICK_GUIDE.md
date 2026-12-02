@@ -42,6 +42,7 @@ To update: delete the old `MorphoTracer_-*.jar` from `plugins`, copy the new one
    - **Part** (body, caudal fin...): draw around it with the polygon or freehand tool, press **A**.
    - **Colour class**: draw around one spot, **A**; repeat for every spot of that colour; then **D** (*All spots done*, also when the fish has none): it goes on to the next item.
    - **Count**: click each object with the multi-point tool, press **A**.
+   - **Angle**: with the Angle tool click the end of the first arm, the vertex, the end of the second arm, press **A**.
    - Wrong? **R** (*Remove last*) removes the last mark of the selected item. Keys **1-9** select an item.
    - *Fill areas with their colour* shows parts and spots filled; untick it to see the photo under them.
 5. **Fish id**: read from the file name if the setup has a pattern, otherwise type it.

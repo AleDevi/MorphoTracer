@@ -49,13 +49,14 @@ profile (`guppycolor/profiles/*.json`) with the same names the app uses. It is o
 | Part | a polygon or freehand outline; several pieces are summed | `<name>_area_mm2` | the outline in `rois`, masks for training |
 | Colour class | one outline per spot | `<name>_area_mm2` (sum of the spots), `<name>_n` (number of spots), `<name>_percent` (when the setup has *Colour % of parts*), and in training setups `<name>_complete` | one row per spot in `spots.csv` |
 | Count | several clicks with the multi-point tool | `<name>_n` | |
+| Angle | three clicks with the Angle tool: first arm, vertex, second arm | `<name>_deg`: the angle at the vertex, 0-180 degrees (no scale needed; turning or mirroring the view does not change it) | the three points in `rois` |
 
 *Required* items are checked at *Save fish*. Optional ones may be left out.
 
 Each item also has:
 
 - **Tool**: the ImageJ tool selected by itself when you reach the item, chosen among the tools of its type (Length:
-  *Line* or *Segmented line*; Part and Colour class: *Polygon* or *Freehand*; Count: *Multi-point* or *Point*). The
+  *Line* or *Segmented line*; Part and Colour class: *Polygon* or *Freehand*; Count: *Multi-point* or *Point*; Angle: *Angle*). The
   other tool of the type is still accepted, so you can switch for one difficult outline.
 - **Colour**: used for its marks on the photo and its square in the list. Double-click it to choose another; new items
   get a colour no other item uses.

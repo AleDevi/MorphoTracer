@@ -11,7 +11,9 @@
   (if you had changed an example, your version is kept as `<name>_before_0_5_0`).
 - **All spots done** goes on to the next item.
 - **New keys**: **R** Remove last, **D** All spots done, **F** Save fish (written on the buttons).
-- Nothing changes in the results files.
+- **New item type Angle**: three clicks with ImageJ's Angle tool (first arm, vertex, second arm); new column
+  `<name>_deg` (0-180 degrees, needs no scale).
+- Nothing else changes in the results files.
 
 ## 0.4.0 (2026-12-01)
 
