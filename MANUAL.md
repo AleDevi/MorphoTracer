@@ -157,7 +157,8 @@ A photo that was already saved keeps its own scale when it is opened again, what
 - At start MorphoTracer reopens the last project, at its first photo not done (in any of its photo folders).
 
 Colours in the list: `[x]` done, `[!]` required and missing, `[ ]` optional and missing. Photo list: `[x]` complete,
-`[~]` saved but incomplete, `[ ]` not done.
+`[~]` saved but incomplete (also a fish saved before a required item was added to the setup: open it, mark the new
+item and save it again), `[ ]` not done.
 
 ## 6. View: turning or mirroring a photo
 

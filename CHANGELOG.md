@@ -6,6 +6,9 @@
   time MorphoTracer started, so the changes made with *Edit...* were lost. Now a setup saved with *Edit...* is never
   replaced. If you lost changes: make them again once with this version (or copy `setup.json` from a results folder
   where you saved fish with them into `<your user folder>\.morphotracer\setups\` under the setup's name).
+- A fish saved before a required item was added to the setup (or, in training setups, a colour class) is shown `[~]`
+  (to complete) in the photo list instead of `[x]`, and MorphoTracer opens it as not done. Open it, mark the new item,
+  *Save fish*. `morphology.csv` is not changed until you save it again.
 
 ## 0.5.0 (2026-12-02)
 

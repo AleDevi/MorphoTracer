@@ -63,4 +63,32 @@ public class V5Test {
         Measures m = Measures.compute(s, java.util.Arrays.asList(r), null, 700, 400, new java.util.ArrayList<String>());
         assertEquals("90", m.columns.get("head_angle_deg"));
     }
+
+    @org.junit.Rule
+    public org.junit.rules.TemporaryFolder tmp = new org.junit.rules.TemporaryFolder();
+
+    @Test
+    public void fishSavedBeforeANewRequiredItemIsNotComplete() throws Exception {
+        Setup s = CoreTest.setup(Setup.Purpose.BOTH);
+        java.io.File dir = tmp.newFolder("results");
+        Store st = new Store(dir, s);
+        java.util.List<ij.gui.Roi> rois = CoreTest.fish();
+        java.util.List<String> done = java.util.Arrays.asList("orange", "black");
+        Measures m = Measures.compute(s, rois, 10.0, 700, 400, done);
+        assertTrue(Measures.missing(s, rois, done, m).isEmpty());
+        Map<String, String> row = Panel.row(s, "IMG_1.JPG", ".", "M1", 700, 400,
+                new Scale(10.0, Scale.SHARED, "IMG_1.JPG", 10), m, true, "", "");
+        st.save("IMG_1.JPG", row, m, rois, 700, 400);
+        java.io.File zip = st.roiFile("IMG_1.JPG");
+        Map<String, String> saved = new Store(dir, s).row("IMG_1.JPG");
+        assertTrue(Panel.stillComplete(s, saved, zip));
+
+        Setup more = s.copy();
+        more.items.add(new Item("caudal", Item.Type.PART, true, ""));     // a new required item
+        assertFalse(Panel.stillComplete(more, saved, zip));
+        more.item("caudal").required = false;                              // optional: still complete
+        assertTrue(Panel.stillComplete(more, saved, zip));
+        more.items.add(new Item("yellow", Item.Type.COLOUR, false, ""));   // training: a new class must be confirmed
+        assertFalse(Panel.stillComplete(more, saved, zip));
+    }
 }

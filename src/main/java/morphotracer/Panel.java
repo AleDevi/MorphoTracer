@@ -544,6 +544,7 @@ public class Panel extends JFrame {
                 project = p;
             }
             store = new Store(project.dir, setup);
+            completeNow.clear();
         } catch (IOException e) {
             error("Could not read the results: " + e.getMessage());
             return;
@@ -558,7 +559,7 @@ public class Panel extends JFrame {
                     + join(paths(project.missing), "\n"));
         int first = 0;
         for (int k = 0; k < photos.size(); k++)
-            if (!"TRUE".equals(rowOf(k) == null ? null : rowOf(k).get("complete"))) {
+            if (!complete(keyOf(k))) {
                 first = k;
                 break;
             }
@@ -575,6 +576,46 @@ public class Panel extends JFrame {
         for (File f : fs)
             out.add(f.getPath());
         return out;
+    }
+
+    /** Colour classes confirmed "all spots done" in a saved row. */
+    static List<String> doneIn(Setup s, Map<String, String> row) {
+        List<String> out = new ArrayList<String>();
+        for (Item it : s.items(Item.Type.COLOUR))
+            if (row != null && ("TRUE".equals(row.get(it.name + "_complete"))
+                    || row.get(it.name + "_complete") == null && row.get(it.name + "_n") != null
+                    && !Csv.NA.equals(row.get(it.name + "_n"))))
+                out.add(it.name);
+        return out;
+    }
+
+    /** Photo key -> complete with the setup as it is now (cleared when the results or the setup change). */
+    final Map<String, Boolean> completeNow = new java.util.HashMap<String, Boolean>();
+
+    /** Saved as complete AND nothing required by the current setup is missing: a fish saved before a required item
+     *  was added to the setup counts as not complete ([~]) until that item is marked. */
+    boolean complete(String key) {
+        Map<String, String> row = store == null ? null : store.row(key);
+        if (row == null || !"TRUE".equals(row.get("complete")))
+            return false;
+        Boolean c = completeNow.get(key);
+        if (c == null) {
+            c = stillComplete(setup, row, store.roiFile(key));
+            completeNow.put(key, c);
+        }
+        return c;
+    }
+
+    static boolean stillComplete(Setup s, Map<String, String> row, File rois) {
+        try {
+            List<Roi> r = Store.readRois(rois);
+            List<String> d = doneIn(s, row);
+            Double w = Csv.parseNum(row.get("image_width")), h = Csv.parseNum(row.get("image_height"));
+            Measures m = Measures.compute(s, r, null, w == null ? 0 : w.intValue(), h == null ? 0 : h.intValue(), d);
+            return Measures.missing(s, r, d, m).isEmpty();
+        } catch (Exception e) {
+            return true;                                              // unreadable marks: trust what was saved
+        }
     }
 
     String folderOf(File f) {
@@ -627,12 +668,7 @@ public class Panel extends JFrame {
             error("Could not read the saved marks of this photo: " + e.getMessage());
         }
         Map<String, String> row = store.row(key);
-        done = new ArrayList<String>();
-        for (Item it : setup.items(Item.Type.COLOUR))
-            if (row != null && ("TRUE".equals(row.get(it.name + "_complete"))
-                    || row.get(it.name + "_complete") == null && row.get(it.name + "_n") != null
-                    && !Csv.NA.equals(row.get(it.name + "_n"))))
-                done.add(it.name);
+        done = doneIn(setup, row);
         scale = Scale.forPhoto(setup, store, key, folderOf(f), rois);
         updating = true;
         String id = row == null || Csv.NA.equals(row.get("fish_id")) ? setup.idFromFile(f.getName()) : row.get("fish_id");
@@ -981,6 +1017,7 @@ public class Panel extends JFrame {
         try {
             project.save();
             store.save(keyOf(index), row, m, rois, origW, origH);
+            completeNow.remove(keyOf(index));
         } catch (IOException e) {
             error("Could not save: " + e.getMessage());
             return false;
@@ -1044,8 +1081,9 @@ public class Panel extends JFrame {
         int nDone = 0;
         for (int k = 0; k < photos.size(); k++) {
             Map<String, String> r = rowOf(k);
-            String mark = r == null ? "[ ] " : "TRUE".equals(r.get("complete")) ? "[x] " : "[~] ";
-            if (r != null && "TRUE".equals(r.get("complete")))
+            boolean ok = complete(keyOf(k));
+            String mark = r == null ? "[ ] " : ok ? "[x] " : "[~] ";
+            if (ok)
                 nDone++;
             photoBox.addItem(mark + keyOf(k));
         }
