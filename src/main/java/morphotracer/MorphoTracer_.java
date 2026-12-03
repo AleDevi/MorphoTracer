@@ -14,7 +14,7 @@ import java.util.Map;
 /** Plugins > MorphoTracer: opens the panel. Setups live in ~/.morphotracer/setups (one JSON file each). */
 public class MorphoTracer_ implements PlugIn {
 
-    public static final String VERSION = "0.5.0";
+    public static final String VERSION = "0.5.1";
     static final String[] EXAMPLES = {"guppy_male_example", "measures_only_example"};
 
     @Override
@@ -45,12 +45,17 @@ public class MorphoTracer_ implements PlugIn {
             String text = example(n);
             int version = (int) Json.num((Map<String, Object>) Json.parse(text), "example_version", 0);
             if (f.exists()) {
-                int old = 0;
+                int old;
                 try {
-                    old = (int) Json.num((Map<String, Object>) Json.parse(
-                            new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)), "example_version", 0);
+                    Map<String, Object> m = (Map<String, Object>) Json.parse(
+                            new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+                    // saved with Edit... (the setup window does not write example_version): the user's own setup now,
+                    // never replaced
+                    if (!m.containsKey("example_version"))
+                        continue;
+                    old = (int) Json.num(m, "example_version", 0);
                 } catch (RuntimeException e) {
-                    old = 0;
+                    continue;
                 }
                 if (old >= version)
                     continue;

@@ -1,6 +1,6 @@
 # MorphoTracer: Manual
 
-Version 0.5.0. The short step-by-step version is the [Quick guide](QUICK_GUIDE.md).
+Version 0.5.1. The short step-by-step version is the [Quick guide](QUICK_GUIDE.md).
 
 ## 1. What it is for
 
@@ -35,6 +35,10 @@ results folder (`setup.json`), so the results always say how they were measured.
 | Body part for depth | a Part item (e.g. `body`): used for the position of spots across the body |
 | Colour % of parts | Part items whose total area is 100% for `<class>_percent` (e.g. `body, caudal`); empty for no percentage |
 | Items | what is marked on every photo, in this order |
+
+The two example setups (`guppy_male_example`, `measures_only_example`) are written when MorphoTracer starts. Once you
+change one with *Edit...* and save it, it is yours: a newer MorphoTracer never replaces it (a new example comes only
+if you have not changed it).
 
 **Add names from a Guppy Colour profile...** adds the landmarks, body parts and colour classes of a Guppy Colour
 profile (`guppycolor/profiles/*.json`) with the same names the app uses. It is optional: any name can be typed.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 (2026-12-03)
+
+- Fix: a changed example setup (`guppy_male_example`, `measures_only_example`) was replaced by the original every
+  time MorphoTracer started, so the changes made with *Edit...* were lost. Now a setup saved with *Edit...* is never
+  replaced. If you lost changes: make them again once with this version (or copy `setup.json` from a results folder
+  where you saved fish with them into `<your user folder>\.morphotracer\setups\` under the setup's name).
+
 ## 0.5.0 (2026-12-02)
 
 - **A tool for each item**: the setup has a new *Tool* column. Choose the tool an item starts with among those of its
