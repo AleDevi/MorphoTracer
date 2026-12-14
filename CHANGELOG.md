@@ -9,6 +9,9 @@
 - A fish saved before a required item was added to the setup (or, in training setups, a colour class) is shown `[~]`
   (to complete) in the photo list instead of `[x]`, and MorphoTracer opens it as not done. Open it, mark the new item,
   *Save fish*. `morphology.csv` is not changed until you save it again.
+- Saving a setup under the name of another existing setup now asks first (its results would then be read with the new
+  setup): answer *No* and choose another name.
+- Quick guide and Manual: new section on projects (setup names, reopening, adding photo folders, changing the setup).
 
 ## 0.5.0 (2026-12-02)
 

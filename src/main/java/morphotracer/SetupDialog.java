@@ -61,8 +61,12 @@ public class SetupDialog extends JDialog {
     };
     Setup result;
 
+    /** The name the setup had when the window opened ("" for a new one). */
+    final String original;
+
     SetupDialog(JFrame owner, Setup s, boolean fresh) {
         super(owner, fresh ? "New setup" : "Edit setup " + s.name, true);
+        original = fresh ? "" : s.name;
         name.setText(s.name);
         purpose.setSelectedItem(s.purpose);
         annotator.setText(s.annotator);
@@ -373,6 +377,15 @@ public class SetupDialog extends JDialog {
             return;
         }
         File f = new File(MorphoTracer_.setupsDir(), s.name + ".json");
+        // another setup with this name: saving would replace it, and its results would then be read with this one
+        if (f.exists() && !s.name.equalsIgnoreCase(original)) {
+            int a = JOptionPane.showConfirmDialog(this, "A setup called " + s.name + " already exists.\n"
+                    + "Its results (results_" + s.name + ") would then be read with this setup.\n\n"
+                    + "Replace it? Choose No to give this setup another name.", "Setup",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (a != JOptionPane.YES_OPTION)
+                return;
+        }
         try {
             s.save(f);
         } catch (Exception e) {

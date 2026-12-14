@@ -49,9 +49,26 @@ To update: delete the old `MorphoTracer_-*.jar` from `plugins`, copy the new one
 6. **Save fish** (**F**): it checks what is missing, saves, and opens the next photo. *Save anyway* saves an incomplete fish (marked `complete = FALSE`).
 
 To go on another day: open *Plugins > MorphoTracer*; it reopens the last project at the first photo not done
-(or **Open results...** and choose its results folder). Everything saved is kept.
+(or **Open results...** and choose its results folder). Everything saved is kept. More in *Projects* below.
 
 To correct a fish later: choose it in the photo list (`[x]` done, `[~]` incomplete, `[ ]` to do), change it, **Save fish** again.
+
+## Projects: reopen, add photos, change the setup
+
+A **project** = one setup + one results folder (`results_<setup name>`) + the photo folders it measures.
+The **setup name** ties them together, so:
+
+- **Never give two different setups the same name.** The results of the old one would be read with the new one.
+  MorphoTracer asks before replacing a setup with the same name: answer *No* and choose another name.
+- **Reopen a project**: it opens by itself at start; otherwise **Open results...** and paste the path of its results
+  folder (the one with `morphology.csv`). It reopens with its setup and its photo folders.
+- **Add data to a project** (new photos, another day, another disk): open the project, then **Add photo folder...**.
+  The new fish are added to the same `morphology.csv`; the fish already done stay as they are.
+- **Add or change items while measuring**: *Edit...* and save with the **same name**. The fish already done keep
+  their values (`NA` for the new items) and show `[~]` if a new item is required: open them, mark it, *Save fish*.
+- **A different way of measuring** (another experiment on the same photos): *New...* or *Edit...* and save with a
+  **new name**. It gets its own results folder; the old results are not touched and reopen with the old setup.
+- Saving a fish again replaces only that fish's row. MorphoTracer never deletes a results folder.
 
 ## Get the results
 

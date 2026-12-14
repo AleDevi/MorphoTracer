@@ -199,6 +199,23 @@ A **project** is one results folder and the photo folders it measures, with one 
 - Choosing another setup in the list opens the results of that setup on the same photo folders
   (`results_<other setup>\` in the base). To go back to a results folder in another place, use *Open results...*.
 
+### Names, reopening and adding data
+
+The setup name ties a project together: the setup file (`<name>.json`), the results folder (`results_<name>`) and
+the `setup` column of `morphology.csv`.
+
+- Two different setups must never have the same name: saving one over the other makes the old results be read with
+  the new items. When you save a setup under a name another setup already has, MorphoTracer asks first; answer *No*
+  and choose another name.
+- To add or change items during the same work, *Edit...* and save under the **same** name. The fish already saved
+  keep their values; new items are `NA` for them, and a fish that lacks a new required item (or, in training setups, a
+  new colour class) shows `[~]` until it is opened, completed and saved again.
+- For a different way of measuring the same photos, save under a **new** name: a new results folder starts, and the
+  old one stays as it was (choose the old setup, or *Open results...*, to go back to it).
+- To append data to a project, open it and use *Add photo folder...*: the new fish go into the same files.
+- Saving a fish replaces only that fish's row, points, spots, marks and masks. MorphoTracer never deletes a results
+  folder or another fish.
+
 The `folder` column says where each photo comes from: for the base folder, its subfolder (`.` for the base itself),
 as in earlier versions; for every other folder, the folder's name first (`tank2`, `tank2/day1`). Two folders with
 the same name get `_2`, `_3`. The full path of each folder is in `project.json` in the results folder.
